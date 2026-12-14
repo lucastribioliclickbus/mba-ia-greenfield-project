@@ -54,7 +54,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Capability:** Serviço de armazenamento de arquivos (vídeos e thumbnails)
 
-**Context:** Storage itself is decided (S3 API: MinIO in development, S3 in production). Open points: which client library the API and the worker use, how buckets/keys are organized for source videos and thumbnails, and how presigned URLs stay reachable by a browser while the services talk to storage through the Compose network (`minio:9000` inside containers, `localhost:9000` on the host).
+**Context:** Storage itself is decided (S3 API: MinIO in development, S3 in production). Open points: which client library the API and the worker use, how buckets/keys are organized for source videos and thumbnails, and how presigned URLs stay reachable by a browser while the services talk to storage through the Compose network (`minio:9000` inside containers, `localhost:9000` on the host). Environment constraint found during research: MinIO no longer publishes its community Docker images (`minio/minio` and `minio/mc` return 404 on Docker Hub; `quay.io/minio/*` requires login), so Compose uses the maintained `cgr.dev/chainguard/minio` and `cgr.dev/chainguard/minio-client` images — same MinIO server and `mc` binaries, distroless (no shell).
 
 **Options:**
 
