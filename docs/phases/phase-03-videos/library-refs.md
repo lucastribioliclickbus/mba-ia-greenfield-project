@@ -5,7 +5,7 @@ libs:
     context7_id: "/taskforcesh/bullmq/v6.5.3"
     fetched_at: "2026-12-14T21:59:03-03:00"
   ioredis:
-    version: "^6.2.0"
+    version: "^5.11.1"
     context7_id: "/taskforcesh/bullmq/v6.5.3"
     fetched_at: "2026-12-14T21:59:03-03:00"
   "@nestjs/bullmq":
@@ -66,7 +66,7 @@ throw new UnrecoverableError('Input is not a decodable video');
 
 ## ioredis
 
-**Source:** BullMQ connection guide (`/taskforcesh/bullmq/v6.5.3`, `guide/connections.md`). Peer of `bullmq` v6 (`>=5.0.0`); latest on npm: `6.2.0`.
+**Source:** BullMQ connection guide (`/taskforcesh/bullmq/v6.5.3`, `guide/connections.md`). Peer of `bullmq` v6 (`>=5.0.0`); latest on npm: `6.2.0`. **Pinned to `^5.11.1`** at implementation (SI-03.2): `typeorm@0.3.28` declares `peerOptional ioredis@^5.0.4`, so `6.x` fails `npm install` with ERESOLVE; the 5.x line satisfies both peers.
 
 Only role in this phase: default Redis client of BullMQ. Connection options (`host`, `port`) come from config; no direct `new IORedis()` is required when `@nestjs/bullmq` builds the connection from `BullModule.forRootAsync({ connection })`.
 

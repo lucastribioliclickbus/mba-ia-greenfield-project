@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 1/16 completed
+**SIs:** 2/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -11,9 +11,10 @@
   - Porta 5432 do host estava ocupada por outro container local; criado `compose.override.yaml` local (fora do git, em `.git/info/exclude`) remapeando o Postgres para 5433 só no host.
 
 ### SI-03.2 — Dependências e namespaces de configuração de storage, fila e vídeo
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 11/11 passing (env.validation.integration-spec.ts: 7 novos + 4 existentes); app.e2e-spec.ts 1/1 (`GET /` 200 com o `.env` novo)
+- **Observations:**
+  - `ioredis` instalado como `^5.11.1`, não `^6.2.0` como o plano previa: `typeorm@0.3.28` declara `peerOptional ioredis@^5.0.4` e a linha 6 quebra o `npm install` (ERESOLVE). A 5.x satisfaz o peer do bullmq v6 (`>=5.0.0`); `library-refs.md` atualizado.
 
 ### SI-03.3 — Módulo de storage (S3/MinIO): multipart, URLs pré-assinadas e objetos
 - **Status:** pending
