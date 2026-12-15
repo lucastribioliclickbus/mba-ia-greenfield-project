@@ -52,9 +52,16 @@ export interface ProbeResult {
   metadata: VideoMetadata;
 }
 
-function rethrowAsInvalidMediaWhenApplicable(err: unknown): never {
+function redactPresignedUrl(text: string, url: string): string {
+  return text.split(url).join(url.split('?', 1)[0]);
+}
+
+function rethrowAsInvalidMediaWhenApplicable(err: unknown, url: string): never {
   const { code, killed, stderr } = (err ?? {}) as ExecFailure;
-  const output = stderr === undefined ? '' : stderr.toString();
+  const output = redactPresignedUrl(
+    stderr === undefined ? '' : stderr.toString(),
+    url,
+  );
   const readTheContent =
     typeof code === 'number' &&
     killed !== true &&
@@ -62,7 +69,8 @@ function rethrowAsInvalidMediaWhenApplicable(err: unknown): never {
   if (readTheContent) {
     throw new InvalidMediaError(output.trim());
   }
-  throw err;
+  const message = err instanceof Error ? err.message : String(err);
+  throw new Error(redactPresignedUrl(message, url));
 }
 
 function parseFrameRate(rate: string | undefined): number | null {
@@ -96,7 +104,7 @@ export class MediaProbeService {
         { timeout: PROBE_TIMEOUT_MS, maxBuffer: MAX_PROBE_OUTPUT_BYTES },
       ));
     } catch (err) {
-      rethrowAsInvalidMediaWhenApplicable(err);
+      rethrowAsInvalidMediaWhenApplicable(err, url);
     }
 
     const output = JSON.parse(stdout) as FfprobeOutput;
@@ -161,7 +169,7 @@ export class MediaProbeService {
         },
       ));
     } catch (err) {
-      rethrowAsInvalidMediaWhenApplicable(err);
+      rethrowAsInvalidMediaWhenApplicable(err, url);
     }
 
     if (stdout.length === 0) {
