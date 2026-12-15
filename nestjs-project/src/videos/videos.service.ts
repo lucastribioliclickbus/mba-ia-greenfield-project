@@ -8,6 +8,7 @@ import {
   UploadIncompleteException,
   UploadSizeMismatchException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoNotUploadingException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
@@ -30,13 +31,27 @@ import { VideoStatus } from './video-status.enum';
 import { VideosRepository } from './videos.repository';
 
 const MAX_TITLE_LENGTH = 100;
+const THUMBNAIL_CONTENT_TYPE = 'image/jpeg';
 
 interface UploadingVideo extends Video {
   upload_id: string;
 }
 
+interface ReadyVideo extends Video {
+  thumbnail_key: string;
+}
+
 function titleFromFileName(fileName: string): string {
   return parse(fileName).name.slice(0, MAX_TITLE_LENGTH);
+}
+
+function attachmentDisposition(fileName: string): string {
+  const asciiFallback = fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  const encoded = encodeURIComponent(fileName).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
 }
 
 @Injectable()
@@ -172,6 +187,46 @@ export class VideosService {
     const video = await this.findUploadingVideo(userId, slug);
     await this.storage.abortMultipartUpload(video.source_key, video.upload_id);
     await this.videosRepository.delete(video.id);
+  }
+
+  async getVideo(userId: string, slug: string): Promise<VideoResponseDto> {
+    return toVideoResponse(await this.findOwnedVideo(userId, slug));
+  }
+
+  async getStreamUrl(userId: string, slug: string): Promise<string> {
+    const video = await this.findReadyVideo(userId, slug);
+    return this.storage.presignPublicGet(video.source_key, {
+      expiresIn: this.config.playbackUrlTtlSeconds,
+      contentType: video.mime_type,
+    });
+  }
+
+  async getDownloadUrl(userId: string, slug: string): Promise<string> {
+    const video = await this.findReadyVideo(userId, slug);
+    return this.storage.presignPublicGet(video.source_key, {
+      expiresIn: this.config.playbackUrlTtlSeconds,
+      contentType: video.mime_type,
+      contentDisposition: attachmentDisposition(video.original_file_name),
+    });
+  }
+
+  async getThumbnailUrl(userId: string, slug: string): Promise<string> {
+    const video = await this.findReadyVideo(userId, slug);
+    return this.storage.presignPublicGet(video.thumbnail_key, {
+      expiresIn: this.config.playbackUrlTtlSeconds,
+      contentType: THUMBNAIL_CONTENT_TYPE,
+    });
+  }
+
+  private async findReadyVideo(
+    userId: string,
+    slug: string,
+  ): Promise<ReadyVideo> {
+    const video = await this.findOwnedVideo(userId, slug);
+    if (video.status !== VideoStatus.READY || video.thumbnail_key === null) {
+      throw new VideoNotReadyException();
+    }
+    return { ...video, thumbnail_key: video.thumbnail_key };
   }
 
   private uploadPlan(video: Video): UploadPlanDto {

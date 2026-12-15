@@ -20,7 +20,7 @@ import {
   createTestDataSource,
 } from '../test/create-test-data-source';
 import { presignedRequest } from '../test/presigned-request';
-import { createChannel } from '../test/video-test-data';
+import { buildVideo, createChannel } from '../test/video-test-data';
 import { User } from '../users/entities/user.entity';
 import { Video } from './entities/video.entity';
 import { VideoStatus } from './video-status.enum';
@@ -165,5 +165,68 @@ describe('VideosService (integration)', () => {
     await expect(
       service.getUploadStatus(channel.user_id, video.slug),
     ).rejects.toThrow(VideoNotFoundException);
+  });
+
+  describe('delivery', () => {
+    const content = randomBytes(4096);
+    const thumbnail = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
+
+    const arrangeReadyVideo = async (fileName: string) => {
+      const video = await videoRepository.save(
+        buildVideo(channel.id, {
+          status: VideoStatus.READY,
+          upload_id: null,
+          original_file_name: fileName,
+          file_size_bytes: content.length,
+        }),
+      );
+      const thumbnailKey = `videos/${video.id}/thumbnail.jpg`;
+      await videoRepository.update(video.id, { thumbnail_key: thumbnailKey });
+      await storage.putObject(video.source_key, content, 'video/mp4');
+      await storage.putObject(thumbnailKey, thumbnail, 'image/jpeg');
+      createdKeys.push(video.source_key, thumbnailKey);
+      return video;
+    };
+
+    it('should sign a stream URL that the storage answers with 206 for a Range request', async () => {
+      const video = await arrangeReadyVideo('clip.mp4');
+
+      const url = await service.getStreamUrl(channel.user_id, video.slug);
+      const response = await presignedRequest(url, {
+        headers: { range: 'bytes=0-1023' },
+      });
+
+      expect(new URL(url).origin).toBe(
+        new URL(process.env.S3_PUBLIC_ENDPOINT ?? '').origin,
+      );
+      expect(response.status).toBe(206);
+      expect(response.headers['content-range']).toBe(
+        `bytes 0-1023/${content.length}`,
+      );
+      expect(response.headers['content-type']).toBe('video/mp4');
+    });
+
+    it('should sign a download URL served as an attachment with the original name', async () => {
+      const video = await arrangeReadyVideo('férias.mp4');
+
+      const url = await service.getDownloadUrl(channel.user_id, video.slug);
+      const response = await presignedRequest(url);
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-disposition']).toBe(
+        `attachment; filename="f_rias.mp4"; filename*=UTF-8''f%C3%A9rias.mp4`,
+      );
+      expect(response.body).toEqual(content);
+    });
+
+    it('should sign a thumbnail URL served as image/jpeg', async () => {
+      const video = await arrangeReadyVideo('clip.mp4');
+
+      const url = await service.getThumbnailUrl(channel.user_id, video.slug);
+      const response = await presignedRequest(url);
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toBe('image/jpeg');
+    });
   });
 });

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/16 completed
+**SIs:** 9/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -58,9 +58,10 @@
   - Se outra requisição já moveu o vídeo para `processing` (`markProcessing` → `false`), esta não enfileira de novo; a reentrada com o vídeo em `processing` reenfileira com o mesmo `jobId` (no-op), cobrindo falha de enfileiramento após a transição.
 
 ### SI-03.9 — Serviço de vídeos: leitura e entrega (detalhes, streaming, download, thumbnail)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 34/34 passing (videos.service.spec.ts: 26 unit, 9 novos de entrega; videos.service.integration-spec.ts: 8 integração, 3 novos — stream com `Range` → 206, download com `Content-Disposition` não-ASCII, thumbnail `image/jpeg`)
+- **Observations:**
+  - `Content-Disposition` do download usa `filename="<ASCII>"` + `filename*=UTF-8''<RFC 5987>`; caracteres de controle e aspas do nome enviado pelo cliente viram `_` no fallback ASCII, o que também impede injeção de header pela URL pré-assinada.
 
 ### SI-03.10 — Endpoints de upload: POST /videos e /videos/{slug}/upload/*
 - **Status:** pending

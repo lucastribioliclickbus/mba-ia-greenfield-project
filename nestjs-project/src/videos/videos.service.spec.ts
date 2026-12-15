@@ -6,6 +6,7 @@ import {
   UploadIncompleteException,
   UploadSizeMismatchException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoNotUploadingException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
@@ -66,6 +67,7 @@ describe('VideosService', () => {
     presignUploadPart: jest.Mock;
     listUploadedParts: jest.Mock;
     completeMultipartUpload: jest.Mock;
+    presignPublicGet: jest.Mock;
   };
   let processingQueue: { enqueue: jest.Mock };
 
@@ -84,6 +86,7 @@ describe('VideosService', () => {
       presignUploadPart: jest.fn(),
       listUploadedParts: jest.fn(),
       completeMultipartUpload: jest.fn(),
+      presignPublicGet: jest.fn().mockResolvedValue('https://storage/signed'),
     };
     processingQueue = { enqueue: jest.fn() };
 
@@ -356,6 +359,99 @@ describe('VideosService', () => {
         service.abortUpload('user-1', 'abcdefghijk'),
       ).rejects.toThrow(VideoNotUploadingException);
       expect(videosRepository.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('delivery', () => {
+    const readyVideo = () =>
+      buildVideo({
+        status: VideoStatus.READY,
+        upload_id: null,
+        thumbnail_key: 'videos/video-1/thumbnail.jpg',
+        duration_seconds: 12.5,
+      });
+
+    it('should return the owned video with its current status', async () => {
+      videosRepository.findBySlugAndChannel.mockResolvedValue(readyVideo());
+
+      const result = await service.getVideo('user-1', 'abcdefghijk');
+
+      expect(result).toMatchObject({
+        slug: 'abcdefghijk',
+        status: VideoStatus.READY,
+        duration_seconds: 12.5,
+        file_name: 'my-trip.mp4',
+      });
+      expect(videosRepository.findBySlugAndChannel).toHaveBeenCalledWith(
+        'abcdefghijk',
+        CHANNEL.id,
+      );
+    });
+
+    it('should hide videos of other channels', async () => {
+      videosRepository.findBySlugAndChannel.mockResolvedValue(null);
+
+      await expect(service.getVideo('user-1', 'abcdefghijk')).rejects.toThrow(
+        VideoNotFoundException,
+      );
+    });
+
+    it('should sign a stream URL with the video content type', async () => {
+      videosRepository.findBySlugAndChannel.mockResolvedValue(readyVideo());
+
+      await expect(service.getStreamUrl('user-1', 'abcdefghijk')).resolves.toBe(
+        'https://storage/signed',
+      );
+
+      expect(storage.presignPublicGet).toHaveBeenCalledWith(
+        'videos/video-1/source',
+        { expiresIn: 300, contentType: 'video/mp4' },
+      );
+    });
+
+    it.each([VideoStatus.DRAFT, VideoStatus.PROCESSING, VideoStatus.FAILED])(
+      'should refuse to stream a %s video',
+      async (status) => {
+        videosRepository.findBySlugAndChannel.mockResolvedValue(
+          buildVideo({ status }),
+        );
+
+        await expect(
+          service.getStreamUrl('user-1', 'abcdefghijk'),
+        ).rejects.toThrow(VideoNotReadyException);
+        expect(storage.presignPublicGet).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should sign a download URL as an attachment with an encoded file name', async () => {
+      videosRepository.findBySlugAndChannel.mockResolvedValue({
+        ...readyVideo(),
+        original_file_name: 'férias "2026".mp4',
+      });
+
+      await service.getDownloadUrl('user-1', 'abcdefghijk');
+
+      expect(storage.presignPublicGet).toHaveBeenCalledWith(
+        'videos/video-1/source',
+        {
+          expiresIn: 300,
+          contentType: 'video/mp4',
+          contentDisposition:
+            'attachment; filename="f_rias _2026_.mp4"; ' +
+            "filename*=UTF-8''f%C3%A9rias%20%222026%22.mp4",
+        },
+      );
+    });
+
+    it('should sign the thumbnail as a JPEG', async () => {
+      videosRepository.findBySlugAndChannel.mockResolvedValue(readyVideo());
+
+      await service.getThumbnailUrl('user-1', 'abcdefghijk');
+
+      expect(storage.presignPublicGet).toHaveBeenCalledWith(
+        'videos/video-1/thumbnail.jpg',
+        { expiresIn: 300, contentType: 'image/jpeg' },
+      );
     });
   });
 });
