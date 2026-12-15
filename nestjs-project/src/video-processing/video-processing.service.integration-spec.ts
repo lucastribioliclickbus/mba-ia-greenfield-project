@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -14,7 +14,7 @@ import {
   cleanAllTables,
   createTestDataSource,
 } from '../test/create-test-data-source';
-import { generateMp4Fixture } from '../test/video-fixture';
+import { generateMp4Fixture, NOT_A_VIDEO } from '../test/video-fixture';
 import { buildVideo, createChannel } from '../test/video-test-data';
 import { User } from '../users/entities/user.entity';
 import { Video } from '../videos/entities/video.entity';
@@ -127,7 +127,7 @@ describe('VideoProcessingService (integration)', () => {
   });
 
   it('should fail a video whose source is not a video as INVALID_MEDIA', async () => {
-    const video = await arrangeProcessingVideo(randomBytes(4096));
+    const video = await arrangeProcessingVideo(NOT_A_VIDEO);
 
     await expect(
       service.process(video.id, { isLast: false }),

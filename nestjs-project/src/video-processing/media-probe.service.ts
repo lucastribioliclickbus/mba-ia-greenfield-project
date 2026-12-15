@@ -11,10 +11,14 @@ const FRAME_TIMEOUT_MS = 120_000;
 const MAX_PROBE_OUTPUT_BYTES = 10 * 1024 * 1024;
 const MAX_FRAME_BYTES = 20 * 1024 * 1024;
 const MAX_THUMBNAIL_WIDTH = 1280;
-const INVALID_MEDIA_PATTERNS = [
-  /Invalid data found when processing input/i,
-  /moov atom not found/i,
-  /could not find codec parameters/i,
+const TRANSIENT_FAILURE_PATTERNS = [
+  /Server returned/i,
+  /Connection refused/i,
+  /Connection reset/i,
+  /Connection timed out/i,
+  /Network is unreachable/i,
+  /Failed to resolve hostname/i,
+  /Temporary failure in name resolution/i,
 ];
 
 interface FfprobeStream {
@@ -38,6 +42,8 @@ interface FfprobeOutput {
 }
 
 interface ExecFailure {
+  code?: unknown;
+  killed?: boolean;
   stderr?: string | Buffer;
 }
 
@@ -46,15 +52,15 @@ export interface ProbeResult {
   metadata: VideoMetadata;
 }
 
-function stderrOf(err: unknown): string {
-  const { stderr } = (err ?? {}) as ExecFailure;
-  return stderr === undefined ? '' : stderr.toString();
-}
-
 function rethrowAsInvalidMediaWhenApplicable(err: unknown): never {
-  const stderr = stderrOf(err);
-  if (INVALID_MEDIA_PATTERNS.some((pattern) => pattern.test(stderr))) {
-    throw new InvalidMediaError(stderr.trim());
+  const { code, killed, stderr } = (err ?? {}) as ExecFailure;
+  const output = stderr === undefined ? '' : stderr.toString();
+  const readTheContent =
+    typeof code === 'number' &&
+    killed !== true &&
+    !TRANSIENT_FAILURE_PATTERNS.some((pattern) => pattern.test(output));
+  if (readTheContent) {
+    throw new InvalidMediaError(output.trim());
   }
   throw err;
 }

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +9,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import storageConfig from '../config/storage.config';
 import { StorageModule } from '../storage/storage.module';
 import { StorageService } from '../storage/storage.service';
-import { generateMp4Fixture } from '../test/video-fixture';
+import {
+  FAKE_MP3_FRAME,
+  generateMp4Fixture,
+  NOT_A_VIDEO,
+} from '../test/video-fixture';
 import { InvalidMediaError } from './invalid-media.error';
 import { MediaProbeService } from './media-probe.service';
 
@@ -84,7 +88,13 @@ describe('MediaProbeService (integration)', () => {
   });
 
   it('should reject an object that is not a video as invalid media', async () => {
-    const url = await storeAndSign(randomBytes(4096));
+    const url = await storeAndSign(NOT_A_VIDEO);
+
+    await expect(probeService.probe(url)).rejects.toThrow(InvalidMediaError);
+  });
+
+  it('should reject content that ffprobe mistakes for another format but cannot read', async () => {
+    const url = await storeAndSign(FAKE_MP3_FRAME);
 
     await expect(probeService.probe(url)).rejects.toThrow(InvalidMediaError);
   });

@@ -47,3 +47,12 @@ export async function generateMp4Fixture(
     await rm(output, { force: true });
   }
 }
+
+export const NOT_A_VIDEO = Buffer.from(
+  'this is not a video file. '.repeat(200),
+);
+
+export const FAKE_MP3_FRAME = Buffer.concat([
+  Buffer.from([0xff, 0xfb, 0x90, 0x64]),
+  Buffer.from('x'.repeat(4092)),
+]);
