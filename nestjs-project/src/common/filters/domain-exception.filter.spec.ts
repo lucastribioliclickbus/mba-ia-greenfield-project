@@ -1,12 +1,21 @@
 import { ArgumentsHost } from '@nestjs/common';
 import { DomainExceptionFilter } from './domain-exception.filter';
 import {
+  ChannelNotFoundException,
+  DomainException,
   EmailAlreadyExistsException,
   EmailNotConfirmedException,
   InvalidCredentialsException,
   InvalidTokenException,
+  InvalidUploadPartException,
   TokenExpiredException,
   TokenReuseDetectedException,
+  UploadIncompleteException,
+  UploadSizeMismatchException,
+  VideoNotFoundException,
+  VideoNotReadyException,
+  VideoNotUploadingException,
+  VideoTooLargeException,
 } from '../exceptions/domain.exception';
 
 describe('DomainExceptionFilter', () => {
@@ -98,4 +107,58 @@ describe('DomainExceptionFilter', () => {
       message: expect.any(String),
     });
   });
+
+  it.each<[DomainException, number, string, string]>([
+    [new VideoNotFoundException(), 404, 'VIDEO_NOT_FOUND', 'Video not found'],
+    [
+      new ChannelNotFoundException(),
+      404,
+      'CHANNEL_NOT_FOUND',
+      'Channel not found',
+    ],
+    [
+      new VideoTooLargeException(),
+      413,
+      'VIDEO_TOO_LARGE',
+      'Video exceeds the maximum upload size',
+    ],
+    [
+      new InvalidUploadPartException(),
+      400,
+      'INVALID_UPLOAD_PART',
+      'Invalid upload part number',
+    ],
+    [
+      new VideoNotUploadingException(),
+      409,
+      'VIDEO_NOT_UPLOADING',
+      'Video is not accepting uploads',
+    ],
+    [
+      new UploadIncompleteException(),
+      409,
+      'UPLOAD_INCOMPLETE',
+      'Upload has missing parts',
+    ],
+    [
+      new UploadSizeMismatchException(),
+      409,
+      'UPLOAD_SIZE_MISMATCH',
+      'Uploaded size does not match the declared size',
+    ],
+    [
+      new VideoNotReadyException(),
+      409,
+      'VIDEO_NOT_READY',
+      'Video is not ready',
+    ],
+  ])(
+    'maps %p to its catalogued status and error code',
+    (exception, statusCode, error, message) => {
+      filter.catch(exception, mockHost);
+
+      expect(mockStatus).toHaveBeenCalledWith(statusCode);
+      expect(mockJson).toHaveBeenCalledWith({ statusCode, error, message });
+    },
+  );
 });

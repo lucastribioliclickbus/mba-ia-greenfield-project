@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/16 completed
+**SIs:** 6/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -39,8 +39,8 @@
   - `processed_at` usa `CURRENT_TIMESTAMP` do banco (sem relógio da aplicação), e `metadata` vai como valor parametrizado (serialização jsonb do driver).
 
 ### SI-03.6 — Exceções de domínio de vídeo e busca do canal do usuário
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 19/19 passing (domain-exception.filter.spec.ts: 8 casos novos via `it.each` + 6 existentes; channels.service.integration-spec.ts: 2 novos + existentes)
 - **Observations:** none
 
 ### SI-03.7 — Fila de processamento: conexão BullMQ e produtor de jobs
