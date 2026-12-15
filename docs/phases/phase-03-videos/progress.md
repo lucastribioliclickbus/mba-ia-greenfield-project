@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 9/16 completed
+**SIs:** 10/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -64,9 +64,13 @@
   - `Content-Disposition` do download usa `filename="<ASCII>"` + `filename*=UTF-8''<RFC 5987>`; caracteres de controle e aspas do nome enviado pelo cliente viram `_` no fallback ASCII, o que também impede injeção de header pela URL pré-assinada.
 
 ### SI-03.10 — Endpoints de upload: POST /videos e /videos/{slug}/upload/*
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 9/9 passing (test/videos.e2e-spec.ts, gerado do spec `nestjs-project/specs/videos.plan.md` — 1 `test()` por cenário)
+- **Observations:**
+  - `src/test/video-fixture.ts` (MP4 via `ffmpeg -f lavfi`, arquivo temporário com `+faststart`) foi antecipado do SI-03.12 porque o Setup do spec já o usa.
+  - Bootstrap E2E compartilhado em `test/support/videos-e2e.ts` (app com pipes/filtros do `main.ts`, usuário confirmado logado via `POST /auth/login`, limpeza de banco + objetos, prefixo de fila exclusivo opcional).
+  - Helper `ApiErrorResponse(status, description)` em `src/common/openapi/` para não repetir `schema: { $ref: ApiErrorEnvelope }` em cada resposta de erro.
+  - Achado fora do escopo: o `ThrottlerGuard` está registrado como `APP_GUARD` global no `AuthModule`, então o limite de 10 req/min por IP vale para todas as rotas (inclusive vídeo), não só para auth como descreve `phase-02-auth/TD-08`. Os E2E limpam o storage do throttler como os de auth; ajustar o escopo do guard é tarefa separada.
 
 ### SI-03.11 — Endpoints de leitura e entrega: GET /videos/{slug}, stream, download e thumbnail
 - **Status:** pending

@@ -5,6 +5,7 @@ import { ChannelsModule } from '../channels/channels.module';
 import { StorageModule } from '../storage/storage.module';
 import { Video } from './entities/video.entity';
 import { VideoProcessingQueue } from './video-processing.queue';
+import { VideosController } from './videos.controller';
 import {
   VIDEO_PROCESSING_JOB_OPTIONS,
   VIDEO_PROCESSING_QUEUE,
@@ -22,6 +23,7 @@ import { VideosService } from './videos.service';
     ChannelsModule,
     StorageModule,
   ],
+  controllers: [VideosController],
   providers: [VideosRepository, VideoProcessingQueue, VideosService],
   exports: [VideosRepository, VideoProcessingQueue],
 })
