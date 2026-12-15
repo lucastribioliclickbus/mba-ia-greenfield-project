@@ -111,6 +111,36 @@ describe('MediaProbeService (integration)', () => {
     expect(String(error)).toMatch(/Command failed: ffprobe/);
   });
 
+  it('should keep the object path but drop the presigned query string from invalid media errors', async () => {
+    const url = await storeAndSign(NOT_A_VIDEO);
+
+    const error: unknown = await probeService.probe(url).catch((e) => e);
+
+    expect(error).toBeInstanceOf(InvalidMediaError);
+    const { message, stack } = error as InvalidMediaError;
+    expect(message).toContain(url.split('?')[0]);
+    expect(message).not.toContain('X-Amz-Signature');
+    expect(stack).not.toContain('X-Amz-Signature');
+  });
+
+  it('should drop the presigned query string from transient failures', async () => {
+    const url = await storage.presignInternalGet(
+      `test/${randomUUID()}/missing`,
+      URL_TTL_SECONDS,
+    );
+
+    const error: unknown = await probeService
+      .extractFrame(url, 0)
+      .catch((e) => e);
+
+    expect(error).not.toBeInstanceOf(InvalidMediaError);
+    const { message, stack } = error as Error;
+    expect(message).toMatch(/Command failed: ffmpeg/);
+    expect(message).toContain(url.split('?')[0]);
+    expect(message).not.toContain('X-Amz-Signature');
+    expect(stack).not.toContain('X-Amz-Signature');
+  });
+
   it('should extract a JPEG frame scaled down to at most 1280 px wide', async () => {
     const url = await storeAndSign(
       await generateMp4Fixture({
