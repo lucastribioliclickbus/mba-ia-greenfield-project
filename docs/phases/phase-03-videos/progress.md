@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/16 completed
+**SIs:** 14/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -95,9 +95,14 @@
   - Teste de compilação nomeado `video-processing.module.integration-spec.ts` (abre Postgres e Redis), mesma regra do SI-03.7.
 
 ### SI-03.14 — Worker de vídeo como serviço próprio no Compose
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** worker.module.integration-spec.ts 1/1 (contexto sobe com Postgres e Redis reais e o `Worker` da fila roda); test/video-processing.e2e-spec.ts 2/2 contra o serviço `video-worker` do Compose (upload só pela API → `ready` com duração, metadados e thumbnail → stream 206; arquivo não-vídeo → `failed`/`INVALID_MEDIA`)
+- **Observations:**
+  - `docker compose ps` mostra `video-worker` em execução sem porta publicada; o log registra `worker.started` na fila `video-processing`. Em dev roda com `node --watch -r ts-node/register` (transpile-only) e recarrega sozinho quando o código muda.
+  - O `WorkerModule` importa `UsersModule`: sem ele o `autoLoadEntities` não registra `User`, referenciado por `Channel`, e o TypeORM não sobe (na API isso vem pelo `AuthModule`).
+  - Raízes de Config/TypeORM/BullMQ extraídas para `src/infrastructure/root-modules.ts` em commit de refactor separado, usadas pela API e pelo worker.
+  - Achado e corrigido (commit `fix` separado): bytes aleatórios às vezes parecem um frame MP3 e o ffprobe falha com outra mensagem; o vídeo era retentado até `PROCESSING_FAILED`. A regra passou a tratar como transitório só falha de storage/rede/timeout; testes passaram a usar conteúdo não-vídeo fixo + um frame MP3 falso como regressão.
+  - Achado e corrigido (commit `test` separado): `npm run test:e2e` rodava as suítes em paralelo, e as suítes de vídeo e de auth apagavam linhas umas das outras no banco compartilhado. `maxWorkers: 1` em `test/jest-e2e.json` e no Jest do `package.json`.
 
 ### SI-03.15 — Contrato OpenAPI dos endpoints de vídeo e sincronização com o next-frontend
 - **Status:** pending
