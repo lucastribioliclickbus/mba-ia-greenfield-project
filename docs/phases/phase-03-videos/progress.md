@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 7/16 completed
+**SIs:** 8/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -51,9 +51,11 @@
   - O teste de compilação do módulo foi nomeado `videos.module.integration-spec.ts` (não `.spec.ts` como no plano): ele abre conexão com Postgres e Redis, e o `CLAUDE.md` do backend exige o sufixo de integração nesse caso.
 
 ### SI-03.8 — Serviço de vídeos: sessão de upload (rascunho, partes, conclusão, cancelamento)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 24/24 passing (videos.service.spec.ts: 17 unit; videos.service.integration-spec.ts: 5 integração com Postgres + MinIO + Redis reais; videos.module.integration-spec.ts: 1)
+- **Observations:**
+  - Conclusão confere partes e tamanho via `ListParts` antes de `CompleteMultipartUpload`, então um upload incompleto ou com tamanho divergente nunca vira objeto nem muda o status.
+  - Se outra requisição já moveu o vídeo para `processing` (`markProcessing` → `false`), esta não enfileira de novo; a reentrada com o vídeo em `processing` reenfileira com o mesmo `jobId` (no-op), cobrindo falha de enfileiramento após a transição.
 
 ### SI-03.9 — Serviço de vídeos: leitura e entrega (detalhes, streaming, download, thumbnail)
 - **Status:** pending
