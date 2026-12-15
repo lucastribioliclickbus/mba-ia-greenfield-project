@@ -9,7 +9,7 @@ libs:
     context7_id: "/taskforcesh/bullmq/v6.5.3"
     fetched_at: "2026-12-14T21:59:03-03:00"
   "@nestjs/bullmq":
-    version: "^12.0.2"
+    version: "^11.0.5"
     context7_id: "/nestjs/bull"
     fetched_at: "2026-12-14T21:59:03-03:00"
   "@aws-sdk/client-s3":
@@ -72,7 +72,7 @@ Only role in this phase: default Redis client of BullMQ. Connection options (`ho
 
 ## @nestjs/bullmq
 
-**Source:** `/nestjs/bull` (Context7, `packages/bullmq`). Maps to `phase-03-videos/TD-01` and `phase-03-videos/TD-06`. Latest on npm: `12.0.2`; peers `bullmq ^3 || ^4 || ^5 || ^6`, `@nestjs/common`/`@nestjs/core` `^10 || ^11 || ^12` → compatible with this project's NestJS 11.
+**Source:** `/nestjs/bull` (Context7, `packages/bullmq`). Maps to `phase-03-videos/TD-01` and `phase-03-videos/TD-06`. Latest on npm: `12.0.2`; peers `bullmq ^3 || ^4 || ^5 || ^6`, `@nestjs/common`/`@nestjs/core` `^10 || ^11 || ^12`. **Pinned to `^11.0.5`** at implementation (SI-03.7): the 12.x line is published as `"type": "module"` (ESM-only) and this CommonJS NestJS 11 project cannot load it under Jest (`SyntaxError: Unexpected token 'export'`); `11.0.5` is CommonJS and already accepts `bullmq ^6` and Nest `^11`.
 
 **Root connection (async, from config):**
 

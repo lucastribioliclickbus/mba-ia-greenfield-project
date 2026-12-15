@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/16 completed
+**SIs:** 7/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -44,9 +44,11 @@
 - **Observations:** none
 
 ### SI-03.7 — Fila de processamento: conexão BullMQ e produtor de jobs
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 4/4 passing (video-processing.queue.integration-spec.ts: 3 contra Redis real com prefixo exclusivo; videos.module.integration-spec.ts: 1); e2e 52/52 com o `AppModule` conectado ao Redis
+- **Observations:**
+  - `@nestjs/bullmq` instalado como `^11.0.5`, não `^12.0.2`: a linha 12 é ESM-only (`"type": "module"`) e quebra o Jest neste projeto CommonJS; a 11.0.5 é CJS e aceita `bullmq ^6` e Nest `^11`. `library-refs.md` atualizado.
+  - O teste de compilação do módulo foi nomeado `videos.module.integration-spec.ts` (não `.spec.ts` como no plano): ele abre conexão com Postgres e Redis, e o `CLAUDE.md` do backend exige o sufixo de integração nesse caso.
 
 ### SI-03.8 — Serviço de vídeos: sessão de upload (rascunho, partes, conclusão, cancelamento)
 - **Status:** pending
