@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import * as argon2 from 'argon2';
 import request from 'supertest';
+import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
 import { Channel } from '../../src/channels/entities/channel.entity';
@@ -30,7 +31,7 @@ export interface AuthenticatedUser {
 
 export async function createE2eApp(
   options: E2eAppOptions = {},
-): Promise<INestApplication> {
+): Promise<INestApplication<App>> {
   const builder = Test.createTestingModule({ imports: [AppModule] });
   if (options.queuePrefix) {
     builder
@@ -39,7 +40,7 @@ export async function createE2eApp(
   }
   const moduleFixture = await builder.compile();
 
-  const app = moduleFixture.createNestApplication();
+  const app = moduleFixture.createNestApplication<INestApplication<App>>();
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -55,11 +56,13 @@ export async function createE2eApp(
   return app;
 }
 
-export function clearThrottler(app: INestApplication): void {
+export function clearThrottler(app: INestApplication<App>): void {
   app.get<ThrottlerStorageService>(ThrottlerStorage).storage.clear();
 }
 
-export async function resetVideoData(app: INestApplication): Promise<void> {
+export async function resetVideoData(
+  app: INestApplication<App>,
+): Promise<void> {
   const dataSource = app.get(DataSource);
   const videos = await dataSource.getRepository(Video).find();
   const keys = videos.flatMap((video) =>
@@ -72,7 +75,7 @@ export async function resetVideoData(app: INestApplication): Promise<void> {
 }
 
 export async function createAuthenticatedUser(
-  app: INestApplication,
+  app: INestApplication<App>,
 ): Promise<AuthenticatedUser> {
   const dataSource = app.get(DataSource);
   const handle = `user_${randomUUID().slice(0, 8)}`;
@@ -99,7 +102,7 @@ export async function createAuthenticatedUser(
 }
 
 export async function startUpload(
-  app: INestApplication,
+  app: INestApplication<App>,
   token: string,
   content: Buffer,
   fileName = 'clip.mp4',
@@ -117,7 +120,7 @@ export async function startUpload(
 }
 
 export async function uploadSinglePart(
-  app: INestApplication,
+  app: INestApplication<App>,
   token: string,
   slug: string,
   content: Buffer,

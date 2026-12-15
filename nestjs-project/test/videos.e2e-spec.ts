@@ -3,6 +3,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import request from 'supertest';
+import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import videoConfig from '../src/config/video.config';
 import { presignedRequest } from '../src/test/presigned-request';
@@ -21,7 +22,7 @@ import {
 } from './support/videos-e2e';
 
 describe('Video upload endpoints (e2e)', () => {
-  let app: INestApplication;
+  let app: INestApplication<App>;
   let dataSource: DataSource;
   let queue: Queue;
   let owner: AuthenticatedUser;
