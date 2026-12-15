@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/16 completed
+**SIs:** 12/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -79,9 +79,12 @@
   - Os endpoints de entrega usam `@Redirect()` retornando `{ url }`; o 302 é documentado no OpenAPI com o header `Location`.
 
 ### SI-03.12 — Extração de mídia com FFmpeg: ffprobe e frame da thumbnail
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 9/9 passing (thumbnail-time.util.spec.ts: 4 unit; media-probe.service.integration-spec.ts: 5 com FFmpeg real lendo do MinIO por URL pré-assinada)
+- **Observations:**
+  - Classificação de falha decidida pela saída real do ffprobe: bytes não-vídeo → `Invalid data found when processing input` (vira `InvalidMediaError`, sem retry); falha HTTP do storage → `Server returned 403…` (erro transitório, relançado para retry).
+  - `src/test/video-fixture.ts` já tinha sido criado no SI-03.10.
+  - Uma execução falhou por asserção do teste (`toBeInstanceOf(Error)` com erro criado fora do realm do Jest); asserção trocada pela mensagem do ffprobe.
 
 ### SI-03.13 — Processamento do vídeo no worker: serviço e processor BullMQ
 - **Status:** pending
