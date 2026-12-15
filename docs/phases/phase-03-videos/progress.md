@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 10/16 completed
+**SIs:** 11/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -73,9 +73,10 @@
   - Achado fora do escopo: o `ThrottlerGuard` está registrado como `APP_GUARD` global no `AuthModule`, então o limite de 10 req/min por IP vale para todas as rotas (inclusive vídeo), não só para auth como descreve `phase-02-auth/TD-08`. Os E2E limpam o storage do throttler como os de auth; ajustar o escopo do guard é tarefa separada.
 
 ### SI-03.11 — Endpoints de leitura e entrega: GET /videos/{slug}, stream, download e thumbnail
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 6/6 passing (test/videos-stream.e2e-spec.ts, gerado do spec `nestjs-project/specs/videos-stream.plan.md`; o stream segue o 302 e recebe 206 com `Content-Range` do MinIO)
+- **Observations:**
+  - Os endpoints de entrega usam `@Redirect()` retornando `{ url }`; o 302 é documentado no OpenAPI com o header `Location`.
 
 ### SI-03.12 — Extração de mídia com FFmpeg: ffprobe e frame da thumbnail
 - **Status:** pending

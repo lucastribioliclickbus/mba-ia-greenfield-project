@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Redirect,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -25,6 +26,20 @@ import { UploadStatusResponseDto } from './dto/upload-status-response.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import { VideoSlugParamDto } from './dto/video-slug-param.dto';
 import { VideosService } from './videos.service';
+
+interface RedirectTarget {
+  url: string;
+}
+
+const PRESIGNED_REDIRECT = {
+  status: 302,
+  headers: {
+    Location: {
+      description: 'Short-lived presigned URL in object storage',
+      schema: { type: 'string', format: 'uri' },
+    },
+  },
+};
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
@@ -143,5 +158,84 @@ export class VideosController {
     @Param() params: VideoSlugParamDto,
   ): Promise<void> {
     return this.videosService.abortUpload(user.sub, params.slug);
+  }
+
+  @Get(':slug')
+  @ApiOperation({
+    summary: 'Get a video',
+    description:
+      'Returns the video details and its current status (draft, processing, ready or failed).',
+  })
+  @ApiResponse({ status: 200, description: 'Video', type: VideoResponseDto })
+  @ApiErrorResponse(400, 'Validation failed')
+  @ApiErrorResponse(404, 'Video not found')
+  getVideo(
+    @CurrentUser() user: JwtPayload,
+    @Param() params: VideoSlugParamDto,
+  ): Promise<VideoResponseDto> {
+    return this.videosService.getVideo(user.sub, params.slug);
+  }
+
+  @Get(':slug/stream')
+  @Redirect()
+  @ApiOperation({
+    summary: 'Stream a video',
+    description:
+      'Redirects to a short-lived presigned URL; the storage answers Range requests with 206 Partial Content, so playback starts without downloading the whole file.',
+  })
+  @ApiResponse({ ...PRESIGNED_REDIRECT, description: 'Redirect to the video' })
+  @ApiErrorResponse(400, 'Validation failed')
+  @ApiErrorResponse(404, 'Video not found')
+  @ApiErrorResponse(409, 'Video is not ready')
+  async stream(
+    @CurrentUser() user: JwtPayload,
+    @Param() params: VideoSlugParamDto,
+  ): Promise<RedirectTarget> {
+    return {
+      url: await this.videosService.getStreamUrl(user.sub, params.slug),
+    };
+  }
+
+  @Get(':slug/download')
+  @Redirect()
+  @ApiOperation({
+    summary: 'Download a video',
+    description:
+      'Redirects to a short-lived presigned URL that serves the original file as an attachment.',
+  })
+  @ApiResponse({ ...PRESIGNED_REDIRECT, description: 'Redirect to the file' })
+  @ApiErrorResponse(400, 'Validation failed')
+  @ApiErrorResponse(404, 'Video not found')
+  @ApiErrorResponse(409, 'Video is not ready')
+  async download(
+    @CurrentUser() user: JwtPayload,
+    @Param() params: VideoSlugParamDto,
+  ): Promise<RedirectTarget> {
+    return {
+      url: await this.videosService.getDownloadUrl(user.sub, params.slug),
+    };
+  }
+
+  @Get(':slug/thumbnail')
+  @Redirect()
+  @ApiOperation({
+    summary: 'Get the video thumbnail',
+    description:
+      'Redirects to a short-lived presigned URL of the JPEG thumbnail generated during processing.',
+  })
+  @ApiResponse({
+    ...PRESIGNED_REDIRECT,
+    description: 'Redirect to the thumbnail',
+  })
+  @ApiErrorResponse(400, 'Validation failed')
+  @ApiErrorResponse(404, 'Video not found')
+  @ApiErrorResponse(409, 'Video is not ready')
+  async thumbnail(
+    @CurrentUser() user: JwtPayload,
+    @Param() params: VideoSlugParamDto,
+  ): Promise<RedirectTarget> {
+    return {
+      url: await this.videosService.getThumbnailUrl(user.sub, params.slug),
+    };
   }
 }
