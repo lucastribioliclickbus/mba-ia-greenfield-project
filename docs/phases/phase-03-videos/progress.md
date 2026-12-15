@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 14/16 completed
+**SIs:** 15/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -105,9 +105,11 @@
   - Achado e corrigido (commit `test` separado): `npm run test:e2e` rodava as suítes em paralelo, e as suítes de vídeo e de auth apagavam linhas umas das outras no banco compartilhado. `maxWorkers: 1` em `test/jest-e2e.json` e no Jest do `package.json`.
 
 ### SI-03.15 — Contrato OpenAPI dos endpoints de vídeo e sincronização com o next-frontend
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 19/19 passing (openapi-export.integration-spec.ts: 9 operações de vídeo com `access-token`, summary e erros em `ApiErrorEnvelope`, + redirects 302 com `Location`, + 8 existentes); codegen do front idempotente (segunda execução sem diff)
+- **Observations:**
+  - `next-frontend/lib/api/types.gen.ts` regenerado com `openapi-typescript@7.13.0` (versão do lockfile) num container Node descartável, sem instalar as dependências do front.
+  - Fora do escopo: `next-frontend/.gitignore` ignora `openapi.json`, embora `next-frontend-openapi-typing/TD-02` fale em cópia commitada, e o workflow `.github/workflows/openapi-freshness.yml` citado no `next-frontend/CLAUDE.md` não existe no repositório. A sincronização foi feita (cópia local + tipos), mas só os tipos ficam versionados.
 
 ### SI-03.16 — Documentação: CLAUDE.md, README, guia de testes e diagrama de arquitetura
 - **Status:** pending
