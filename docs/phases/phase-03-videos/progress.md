@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 2/16 completed
+**SIs:** 3/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -17,9 +17,11 @@
   - `ioredis` instalado como `^5.11.1`, não `^6.2.0` como o plano previa: `typeorm@0.3.28` declara `peerOptional ioredis@^5.0.4` e a linha 6 quebra o `npm install` (ERESOLVE). A 5.x satisfaz o peer do bullmq v6 (`>=5.0.0`); `library-refs.md` atualizado.
 
 ### SI-03.3 — Módulo de storage (S3/MinIO): multipart, URLs pré-assinadas e objetos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 9/9 passing (storage.service.integration-spec.ts: 8 integração contra MinIO real; storage.module.spec.ts: 1)
+- **Observations:**
+  - `S3Client` configurado com `requestChecksumCalculation`/`responseChecksumValidation: 'WHEN_REQUIRED'`: no SDK v3 atual o padrão `WHEN_SUPPORTED` assina um checksum CRC32 na URL de `UploadPart`, o que obrigaria o browser a enviar esse header (aws-sdk-js-v3#6810).
+  - Primeira execução falhou por erro do próprio teste (URL assinada para `GET` usada com `HEAD`); corrigido para `GET` com `Range: bytes=0-0`.
 
 ### SI-03.4 — Entidade Video, relação com Channel e migration CreateVideos
 - **Status:** pending
