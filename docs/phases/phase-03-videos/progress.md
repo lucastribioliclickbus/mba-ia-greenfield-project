@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 4/16 completed
+**SIs:** 5/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -32,9 +32,11 @@
   - Criado `src/test/video-test-data.ts` (canal + vídeo de teste) para os próximos SIs.
 
 ### SI-03.5 — Repositório de vídeos: slug único e transições de status condicionais
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 14/14 passing (video-slug.util.spec.ts: 2 unit; videos.repository.integration-spec.ts: 12 integração, incl. `markProcessing` concorrente com exatamente um vencedor)
+- **Observations:**
+  - `isUniqueViolationOn` extraído para `src/common/database/pg-errors.ts`. O `ChannelsService` tem um equivalente privado (`isPgUniqueViolationOnColumn`); migrá-lo para o util comum é refactor fora do escopo desta fase — tarefa separada.
+  - `processed_at` usa `CURRENT_TIMESTAMP` do banco (sem relógio da aplicação), e `metadata` vai como valor parametrizado (serialização jsonb do driver).
 
 ### SI-03.6 — Exceções de domínio de vídeo e busca do canal do usuário
 - **Status:** pending
