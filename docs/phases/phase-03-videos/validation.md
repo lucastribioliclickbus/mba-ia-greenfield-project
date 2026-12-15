@@ -2,59 +2,75 @@
 kind: phase
 name: phase-03-videos
 status: dirty
-issue_count: 16
+issue_count: 0
 sources_mtime:
   docs/phases/phase-03-videos/context.md: "2026-12-14T16:45:15-03:00"
   docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-14T16:41:39-03:00"
 issues:
   - id: IC-1
-    status: open
+    status: resolved
     summary: "openapi.json changes vs next-frontend deferred: inherited sync duty"
+    resolved_by: clarification
   - id: AMB-1
-    status: open
+    status: resolved
     summary: "Video title at draft pre-registration: client input or file name"
+    resolved_by: phase-03-videos/TD-03
   - id: AMB-2
-    status: open
+    status: resolved
     summary: "Which metadata 'extração de duração e metadados' must persist"
+    resolved_by: phase-03-videos/TD-07
   - id: AMB-3
-    status: open
+    status: resolved
     summary: "'rascunho' in Phase 03 vs Phase 04 draft→publication boundary"
+    resolved_by: phase-03-videos/TD-04
   - id: OQ-1
-    status: open
+    status: resolved
     summary: "TD-01 pending — Message Queue Technology"
+    resolved_by: phase-03-videos/TD-01
   - id: OQ-2
-    status: open
+    status: resolved
     summary: "TD-02 pending — Object Storage Client and Key Layout"
+    resolved_by: phase-03-videos/TD-02
   - id: OQ-3
-    status: open
+    status: resolved
     summary: "TD-03 pending — Large File Upload Protocol (up to 10GB)"
+    resolved_by: phase-03-videos/TD-03
   - id: OQ-4
-    status: open
+    status: resolved
     summary: "TD-04 pending — Video Status Lifecycle and Failure Handling"
+    resolved_by: phase-03-videos/TD-04
   - id: OQ-5
-    status: open
+    status: resolved
     summary: "TD-05 pending — Processing Trigger"
+    resolved_by: phase-03-videos/TD-05
   - id: OQ-6
-    status: open
+    status: resolved
     summary: "TD-06 pending — Video Worker Runtime"
+    resolved_by: phase-03-videos/TD-06
   - id: OQ-7
-    status: open
+    status: resolved
     summary: "TD-07 pending — FFmpeg Integration and Source Access"
+    resolved_by: phase-03-videos/TD-07
   - id: OQ-8
-    status: open
+    status: resolved
     summary: "TD-08 pending — Thumbnail Frame Selection"
+    resolved_by: phase-03-videos/TD-08
   - id: OQ-9
-    status: open
+    status: resolved
     summary: "TD-09 pending — Unique Video URL Identifier"
+    resolved_by: phase-03-videos/TD-09
   - id: OQ-10
-    status: open
+    status: resolved
     summary: "TD-10 pending — Video Delivery for Streaming and Download"
+    resolved_by: phase-03-videos/TD-10
   - id: OQ-11
-    status: open
+    status: resolved
     summary: "TD-11 pending — Access Policy for Streaming and Download"
+    resolved_by: phase-03-videos/TD-11
   - id: OQ-12
-    status: open
+    status: resolved
     summary: "TD-12 pending — Test Strategy for Object Storage, Queue and Worker"
+    resolved_by: phase-03-videos/TD-12
 advisories: []
 ---
 

@@ -1,7 +1,7 @@
 ---
 scope_type: phase
 related_phases: [3]
-status: pending
+status: decided
 date: 2026-12-14
 scope_description: "Backend foundation for video upload and processing: message queue technology, object storage usage (S3/MinIO), direct-to-storage upload of files up to 10GB, video status lifecycle and processing trigger, video worker runtime, FFmpeg integration and thumbnail policy, unique video URL, streaming/download delivery and its access policy, and the test strategy for the new infrastructure."
 ---
@@ -44,7 +44,8 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **BullMQ + Redis** — It covers the processing needs out of the box (retries with exponential backoff, fail-fast for corrupt media, `jobId = videoId` deduplication) through the official `@nestjs/bullmq` module, keeps queue load off PostgreSQL and adds only a small Redis container to Compose. RabbitMQ would require hand-building retry topology for a single job type.
 
-**Decision:** _[pending]_
+**Decision:** A (BullMQ + Redis via `@nestjs/bullmq`)
+**Libraries:** bullmq, @nestjs/bullmq
 
 ---
 
@@ -75,7 +76,8 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — The AWS SDK v3 is the reference client for the S3 API that production will use and it presigns `UploadPart`, `GetObject` and `PutObject` directly; a single private bucket with keys derived from the video id keeps ownership and cleanup trivial. The internal/public endpoint split is what makes presigned URLs valid for the browser while the API and worker use the Compose service name.
 
-**Decision:** _[pending]_
+**Decision:** A (AWS SDK v3, single private bucket with per-video prefix, internal + public endpoints)
+**Libraries:** @aws-sdk/client-s3, @aws-sdk/s3-request-presigner
 
 ---
 
@@ -106,7 +108,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — It is the only option where the API never carries video bytes, and S3 multipart already provides resumption and parallelism that tus would add with an extra hop. Limits to enforce: declared size ≤ 10 GiB (10737418240 bytes) and a `video/*` content type at initiation; a server-defined part size (64 MiB → at most 160 parts for 10 GiB, inside the S3 5 MiB–5 GiB part range and 10,000-part cap); part URLs signed on demand with a short TTL; at completion the stored object size is checked against the declared size.
 
-**Decision:** _[pending]_
+**Decision:** A (Direct-to-storage S3 multipart with presigned part URLs) — the draft title is optional at initiation and defaults to the uploaded file name without its extension (resolves AMB-1).
 
 ---
 
@@ -137,7 +139,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — Four states with a handful of transitions are expressed safely by conditional updates, and BullMQ's attempts/backoff plus `UnrecoverableError` give the failure policy for free. An audit table can be added if a later phase needs history.
 
-**Decision:** _[pending]_
+**Decision:** A (Single `status` enum column with guarded transitions + queue retries) — this lifecycle covers upload and processing only (`draft → processing → ready | failed`); publication and visibility stay in Phase 04 as a separate concern, so `ready` does not mean published (resolves AMB-3).
 
 ---
 
@@ -168,7 +170,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — The API already owns the multipart handshake, so completing it and enqueueing in the same request keeps one orchestrator and works the same on every S3 implementation.
 
-**Decision:** _[pending]_
+**Decision:** A (API enqueues on the complete-upload request)
 
 ---
 
@@ -199,7 +201,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — A second entrypoint in the same project gives a real, separately scaled worker container while reusing the entity, config and queue contract already in `nestjs-project/`; a separate subproject would duplicate them for no benefit at this stage.
 
-**Decision:** _[pending]_
+**Decision:** A (Same NestJS codebase, separate `src/worker.ts` entrypoint and `video-worker` Compose service)
 
 ---
 
@@ -230,7 +232,8 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — Range reads through a presigned URL keep per-job cost independent of file size (no 10GB download), and calling the two binaries directly avoids depending on a deprecated wrapper.
 
-**Decision:** _[pending]_
+**Decision:** A (Spawn `ffprobe`/`ffmpeg` reading a presigned GET URL) — persisted metadata: duration in its own column plus ffprobe's container format, size, bitrate, width, height, video/audio codecs and frame rate in one structured column (resolves AMB-2).
+**Libraries:** ffmpeg
 
 ---
 
@@ -261,7 +264,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — A relative seek gives a representative frame at constant cost and a deterministic result; very short videos fall back to the first frame. Output stored as `videos/{videoId}/thumbnail.jpg` (TD-02).
 
-**Decision:** _[pending]_
+**Decision:** A (Single frame at 10% of the duration)
 
 ---
 
@@ -297,7 +300,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — 64 random bits encoded in 11 base64url characters are short and non-enumerable, and the unique index plus retry turns "practically unique" into "guaranteed unique" without any new dependency.
 
-**Decision:** _[pending]_
+**Decision:** A (Random 11-character base64url id from `crypto.randomBytes` + unique index)
 
 ---
 
@@ -328,7 +331,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — Storage already implements byte ranges and 206 correctly, so the API only authorizes and signs; streaming and download differ by one response header. HLS can come later as a separate capability.
 
-**Decision:** _[pending]_
+**Decision:** A (302 redirect to a short-lived presigned GET URL)
 
 ---
 
@@ -359,7 +362,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — Until publication and visibility exist, the only safe audience is the owner; returning 404 (not 403) to others also avoids confirming that a slug exists.
 
-**Decision:** _[pending]_
+**Decision:** A (Owner only in this phase)
 
 ---
 
@@ -390,7 +393,7 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 **Recommendation:** **Option A** — The phase's behaviour lives in the S3 protocol and in FFmpeg, so only the real services prove it; the Compose stack already hosts the test database and mail server. The testing guide's storage section is updated to record the new default.
 
-**Decision:** _[pending]_
+**Decision:** A (Real MinIO + Redis + FFmpeg from Compose with per-test isolation)
 
 ---
 
@@ -398,15 +401,15 @@ Already decided and **not reopened** here: object storage is S3-compatible (MinI
 
 | ID | Scope | Decision | Recommendation | Choice |
 |----|-------|----------|----------------|--------|
-| TD-01 | Backend | Message Queue Technology | BullMQ + Redis (`@nestjs/bullmq`) | _[pending]_ |
-| TD-02 | Backend | Object Storage Client and Key Layout | AWS SDK v3, single private bucket, per-video prefix, internal/public endpoints | _[pending]_ |
-| TD-03 | Cross-layer | Large File Upload Protocol (up to 10GB) | Direct-to-storage S3 multipart with presigned part URLs | _[pending]_ |
-| TD-04 | Cross-layer | Video Status Lifecycle and Failure Handling | Status enum + guarded transitions + queue retries | _[pending]_ |
-| TD-05 | Backend | Processing Trigger | API enqueues on complete-upload | _[pending]_ |
-| TD-06 | Backend | Video Worker Runtime | Same codebase, separate entrypoint and Compose service | _[pending]_ |
-| TD-07 | Backend | FFmpeg Integration and Source Access | Spawn ffprobe/ffmpeg over presigned GET URL (range reads) | _[pending]_ |
-| TD-08 | Backend | Thumbnail Frame Selection | Single frame at 10% of duration | _[pending]_ |
-| TD-09 | Cross-layer | Unique Video URL Identifier | Random 11-char base64url id + unique index | _[pending]_ |
-| TD-10 | Cross-layer | Video Delivery for Streaming and Download | 302 to short-lived presigned GET URL | _[pending]_ |
-| TD-11 | Cross-layer | Access Policy for Streaming and Download in Phase 03 | Owner only | _[pending]_ |
-| TD-12 | Backend | Test Strategy for Object Storage, Queue and Worker | Real MinIO + Redis + FFmpeg from Compose | _[pending]_ |
+| TD-01 | Backend | Message Queue Technology | BullMQ + Redis (`@nestjs/bullmq`) | A (BullMQ + Redis) |
+| TD-02 | Backend | Object Storage Client and Key Layout | AWS SDK v3, single private bucket, per-video prefix, internal/public endpoints | A (AWS SDK v3, single bucket) |
+| TD-03 | Cross-layer | Large File Upload Protocol (up to 10GB) | Direct-to-storage S3 multipart with presigned part URLs | A (Presigned S3 multipart) |
+| TD-04 | Cross-layer | Video Status Lifecycle and Failure Handling | Status enum + guarded transitions + queue retries | A (Status enum + guarded transitions) |
+| TD-05 | Backend | Processing Trigger | API enqueues on complete-upload | A (Enqueue on complete-upload) |
+| TD-06 | Backend | Video Worker Runtime | Same codebase, separate entrypoint and Compose service | A (Same codebase, separate worker service) |
+| TD-07 | Backend | FFmpeg Integration and Source Access | Spawn ffprobe/ffmpeg over presigned GET URL (range reads) | A (ffprobe/ffmpeg over presigned URL) |
+| TD-08 | Backend | Thumbnail Frame Selection | Single frame at 10% of duration | A (Frame at 10% of duration) |
+| TD-09 | Cross-layer | Unique Video URL Identifier | Random 11-char base64url id + unique index | A (11-char base64url id) |
+| TD-10 | Cross-layer | Video Delivery for Streaming and Download | 302 to short-lived presigned GET URL | A (302 to presigned URL) |
+| TD-11 | Cross-layer | Access Policy for Streaming and Download in Phase 03 | Owner only | A (Owner only) |
+| TD-12 | Backend | Test Strategy for Object Storage, Queue and Worker | Real MinIO + Redis + FFmpeg from Compose | A (Real MinIO + Redis + FFmpeg) |
