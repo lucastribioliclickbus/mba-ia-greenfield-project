@@ -13,6 +13,11 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Redis:** `docker compose exec redis redis-cli ping` — expect `PONG`
+- **MinIO bucket:** `docker compose ps -a minio-init` — expect `exited (0)`; the one-shot service creates `S3_BUCKET` with `mb --ignore-existing` (MinIO images are the Chainguard ones, distroless, so `minio` has no healthcheck)
+- **Video worker:** `docker compose logs video-worker` — expect `worker.started` with `queue: 'video-processing'`
+
+The `video-worker` service starts with the stack (it is infrastructure for the API, not the API server). It runs `npm run start:worker:dev` with `restart: unless-stopped`, so on a fresh clone it restarts until `npm install` has run in `nestjs-api`, and it reloads by itself when the code changes.
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -34,6 +39,11 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — SMTP `1025`, web UI `8025`
+- `redis` — Redis 7.4 (BullMQ), port `6379`
+- `minio` — MinIO (S3 API), API port `9000`, console `9001`, credentials `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`
+- `minio-init` — one-shot bucket creation
+- `video-worker` — video processing worker (same image as `nestjs-api`, entrypoint `src/worker.ts`, no published port)
 
 All verification and teardown commands run on the **host machine**:
 
@@ -60,8 +70,10 @@ docker compose down
 
 ```bash
 npm run start:dev                        # Dev server with hot-reload
-npm run build                            # Compile to dist/
+npm run build                            # Compile to dist/ (API and worker)
 npm run start:prod                       # Run compiled build
+npm run start:worker                     # Run the compiled worker (dist/worker)
+npm run openapi:export                   # Regenerate the committed openapi.json
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
@@ -84,14 +96,22 @@ curl http://localhost:3000
 
 ### Test execution
 
-Integration and e2e suites share a single test database. They **must** be run with `--runInBand`:
+Integration and e2e suites share a single test database, bucket and Redis. Both Jest configs set `maxWorkers: 1`, so they always run serially:
 
 ```bash
-docker compose exec nestjs-api npm test -- --runInBand
-docker compose exec nestjs-api npm run test:e2e   # already configured
+docker compose exec nestjs-api npm test
+docker compose exec nestjs-api npm run test:e2e
 ```
 
 Parallel execution causes FK violations, deadlocks, and cross-suite contamination because suites truncate or seed shared tables concurrently.
+
+Object storage, queue and FFmpeg are tested against the real Compose services, never mocked in integration or e2e tests:
+
+- **Queue isolation:** tests register BullMQ with an exclusive `test-<uuid>` prefix (or override `queueConfig.KEY`) so the running `video-worker`, which consumes `QUEUE_PREFIX`, never takes their jobs. Only `test/video-processing.e2e-spec.ts` uses the default prefix on purpose, to prove the full pipeline through the real worker.
+- **Storage isolation:** use unique keys (`test/<uuid>/...` or the video id) and delete the objects in `afterAll`.
+- **Presigned URLs:** run them with `src/test/presigned-request.ts` (see the root `CLAUDE.md`, Docker Networking).
+- **Media fixtures:** `src/test/video-fixture.ts` generates MP4s with `ffmpeg -f lavfi`; use `NOT_A_VIDEO` / `FAKE_MP3_FRAME` for invalid media — never random bytes, which ffprobe sometimes reads as another format.
+- **E2E bootstrap:** `test/support/videos-e2e.ts` (app with the `main.ts` pipes and filters, confirmed user logged in, cleanup of rows and objects, throttler reset).
 
 During active development, run only the tests related to the file being changed (`npm test -- path/to/file.spec.ts`). Before declaring a task done, run the full suite — see the global `CLAUDE.md` → "Definition of Done (Technical)".
 
@@ -148,6 +168,10 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 
 - Each domain feature gets its own module (e.g., `UsersModule`, `VideosModule`) registered in `AppModule`
 - Controllers handle HTTP routing; Services hold business logic; both are scoped to their module
+- Two entrypoints share the code base: `src/main.ts` (HTTP API, `AppModule`) and `src/worker.ts` (video worker, `WorkerModule`, no HTTP). Both build their roots from `src/infrastructure/root-modules.ts` (config + Joi, TypeORM, BullMQ).
+- `videos/` — `Video` entity, `VideosRepository` (slug and guarded status transitions), `VideosService`, `VideosController`, `VideoProcessingQueue` (producer)
+- `storage/` — `StorageService` (S3 client for multipart, presigned URLs and objects)
+- `video-processing/` — `VideoProcessingProcessor` (BullMQ consumer), `VideoProcessingService`, `MediaProbeService` (`ffprobe`/`ffmpeg`); imported only by `WorkerModule`
 
 ## Code Conventions
 

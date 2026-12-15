@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 15/16 completed
+**SIs:** 16/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -112,6 +112,11 @@
   - Fora do escopo: `next-frontend/.gitignore` ignora `openapi.json`, embora `next-frontend-openapi-typing/TD-02` fale em cópia commitada, e o workflow `.github/workflows/openapi-freshness.yml` citado no `next-frontend/CLAUDE.md` não existe no repositório. A sincronização foi feita (cópia local + tipos), mas só os tipos ficam versionados.
 
 ### SI-03.16 — Documentação: CLAUDE.md, README, guia de testes e diagrama de arquitetura
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** no tests — checagem automática das referências: 42 caminhos e scripts `npm run` citados em `CLAUDE.md`, `nestjs-project/CLAUDE.md` e `README.md` existem no repositório
+- **Observations:**
+  - `CLAUDE.md` raiz: seção "Videos (Phase 03)", arquitetura com BullMQ/Redis e worker, exceção documentada do `S3_PUBLIC_ENDPOINT` na regra de Docker Networking; corrigido o trecho que dizia que o `next-frontend` não estava inicializado.
+  - `nestjs-project/CLAUDE.md`: serviços novos, verificação de prontidão (Redis, `minio-init`, `video-worker`), comandos do worker, testes seriais e isolamento de fila/storage/FFmpeg, módulos e os dois entrypoints.
+  - Guia de testes (`external-systems.md`, `SKILL.md`, `artifacts/services.md`): Object Storage passa a ser MinIO real; fila BullMQ com prefixo de teste; seção de FFmpeg.
+  - `docs/diagrams/software-arch.mermaid`: fila `TBD` → BullMQ on Redis; upload e streaming direto no storage por URL pré-assinada.
+  - Achado e corrigido (commit `fix` separado): o `docker compose` não lia o `.env.example` por causa do `MAIL_FROM` sem aspas no valor inteiro; o README agora orienta `cp .env.example .env` e isso funciona.
