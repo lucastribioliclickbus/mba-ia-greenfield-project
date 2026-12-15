@@ -10,20 +10,20 @@ More info in the project overview: [docs/project-plan.md](docs/project-plan.md)
 
 This is a monorepo with two main areas:
 
-- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
+- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express) and the video worker. Modules: `auth`, `users`, `channels`, `mail`, `videos`, `storage`, `video-processing`.
 - `docs/` — Project documentation, architecture diagrams, and planning.
-- `next-frontend/` (Next.js) — not yet initialized
+- `next-frontend/` — Frontend (Next.js 16, BFF model). Covers the Phase 02 auth screens; it has no video screens yet.
 
 ## Architecture (C4 Container Diagram)
 
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
-- **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
-- **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
-- **Database** (PostgreSQL) → users, channels, videos, comments, likes
-- **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Frontend** (Next.js) → calls API via REST, uploads video parts and streams straight from Object Storage through presigned URLs
+- **API** (Nest.js) → business rules, auth, reads/writes DB, signs storage URLs and controls multipart uploads, publishes jobs to queue, sends emails
+- **Video Worker** (Nest.js application context + FFmpeg, Compose service `video-worker`) → consumes jobs from queue, extracts duration/metadata and thumbnail, updates DB and storage
+- **Database** (PostgreSQL) → users, channels, videos
+- **Object Storage** (MinIO locally, S3 in production) → video files and thumbnails
+- **Message Queue** (BullMQ on Redis) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
 
 ## Docker Networking
@@ -36,6 +36,22 @@ Inside a container, `localhost` refers to the container itself, not the host mac
 - **Wrong:** `DB_HOST=localhost`
 
 This applies to all environment variables, configuration files, and code that references service hosts.
+
+The one browser-facing exception is `S3_PUBLIC_ENDPOINT` (`http://localhost:9000` in development): it is never used to connect between containers, only to sign the URLs the API hands to clients, because a presigned URL is valid only for the host it was signed for. Server-side storage calls use `S3_ENDPOINT=http://minio:9000`. Tests that run inside a container execute those public URLs with `nestjs-project/src/test/presigned-request.ts`, which connects to `minio:9000` and keeps the signed `Host` header.
+
+## Videos (Phase 03)
+
+Plan and decisions: `docs/phases/phase-03-videos/` and `docs/decisions/technical-decisions-phase-03-videos.md`.
+
+**Upload (10GB, no bytes through the API).** `POST /videos` pre-registers the video as `draft` in the caller's channel and opens an S3 multipart upload; the client asks `POST /videos/{slug}/upload/part-urls` for presigned part URLs, `PUT`s each part straight to storage, can resume with `GET /videos/{slug}/upload` (parts already stored), and finishes with `POST /videos/{slug}/upload/complete`, which checks parts and total size, completes the multipart, moves the video to `processing` and enqueues it. `DELETE /videos/{slug}/upload` cancels. Limits: `VIDEO_MAX_UPLOAD_BYTES` (10 GiB) and `VIDEO_UPLOAD_PART_SIZE_BYTES` (64 MiB).
+
+**Status lifecycle.** `videos.status`: `draft → processing → ready | failed`, changed only by conditional updates in `VideosRepository` (`UPDATE … WHERE status = expected`). `failed` carries `failure_reason`: `INVALID_MEDIA` (no retry) or `PROCESSING_FAILED` (3 attempts with exponential backoff exhausted). Publication and visibility are Phase 04 — `ready` is not published.
+
+**Queue and worker.** BullMQ queue `video-processing`, job `process-video` with `{ videoId }` and `jobId = videoId` (dedup). Producer: `VideoProcessingQueue` in the API. Consumer: `VideoProcessingProcessor` in the `video-worker` service (`src/worker.ts`, `WorkerModule`), which runs `ffprobe`/`ffmpeg` over a presigned GET URL (range reads, no full download), stores the thumbnail (frame at 10% of the duration) and marks the video `ready`.
+
+**Storage.** One private bucket (`S3_BUCKET`): `videos/{id}/source` and `videos/{id}/thumbnail.jpg`. Client: `StorageService` (`@aws-sdk/client-s3`).
+
+**Unique URL, streaming and download.** Each video has an 11-character base64url `slug` (unique index). `GET /videos/{slug}` returns the video and its status; `GET /videos/{slug}/stream`, `/download` and `/thumbnail` answer `302` to a short-lived presigned URL, and the storage serves `Range` requests with `206 Partial Content`. In this phase every `/videos` endpoint is owner-only: other users get `404 VIDEO_NOT_FOUND`.
 
 ## Working Principles
 

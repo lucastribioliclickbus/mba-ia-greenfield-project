@@ -128,4 +128,92 @@ describe('exportSpec (integration)', () => {
       }
     }
   });
+
+  describe('video endpoints', () => {
+    const videoOperations = [
+      { path: '/videos', method: 'post', errors: ['400', '401', '404', '413'] },
+      {
+        path: '/videos/{slug}/upload/part-urls',
+        method: 'post',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}/upload',
+        method: 'get',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}/upload',
+        method: 'delete',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}/upload/complete',
+        method: 'post',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}',
+        method: 'get',
+        errors: ['400', '401', '404'],
+      },
+      {
+        path: '/videos/{slug}/stream',
+        method: 'get',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}/download',
+        method: 'get',
+        errors: ['400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{slug}/thumbnail',
+        method: 'get',
+        errors: ['400', '401', '404', '409'],
+      },
+    ];
+
+    it.each(videoOperations)(
+      '$method $path requires access-token, has a summary and documents its errors with ApiErrorEnvelope',
+      ({ path, method, errors }) => {
+        const paths = document.paths as Record<
+          string,
+          Record<string, Record<string, unknown>>
+        >;
+        const operation = paths[path]?.[method];
+        expect(operation).toBeDefined();
+
+        const security = operation.security as Array<Record<string, unknown>>;
+        expect(security.some((req) => 'access-token' in req)).toBe(true);
+        expect((operation.summary as string).length).toBeGreaterThan(0);
+
+        const responses = operation.responses as Record<
+          string,
+          { content?: Record<string, { schema?: Record<string, unknown> }> }
+        >;
+        for (const status of errors) {
+          expect(
+            responses[status]?.content?.['application/json']?.schema?.['$ref'],
+          ).toBe('#/components/schemas/ApiErrorEnvelope');
+        }
+      },
+    );
+
+    it('documents the stream, download and thumbnail redirects with a Location header', () => {
+      const paths = document.paths as Record<
+        string,
+        Record<string, { responses: Record<string, Record<string, unknown>> }>
+      >;
+
+      for (const path of [
+        '/videos/{slug}/stream',
+        '/videos/{slug}/download',
+        '/videos/{slug}/thumbnail',
+      ]) {
+        const redirect = paths[path].get.responses['302'];
+        expect(redirect.headers).toHaveProperty('Location');
+      }
+    });
+  });
 });
