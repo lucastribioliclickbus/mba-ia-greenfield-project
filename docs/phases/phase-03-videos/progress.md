@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/16 completed
+**SIs:** 13/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -87,9 +87,12 @@
   - Uma execução falhou por asserção do teste (`toBeInstanceOf(Error)` com erro criado fora do realm do Jest); asserção trocada pela mensagem do ffprobe.
 
 ### SI-03.13 — Processamento do vídeo no worker: serviço e processor BullMQ
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 49/49 passing no lote do SI (video-processing.service.spec.ts: 6 unit; video-processing.processor.spec.ts: 4 unit; video-processing.service.integration-spec.ts: 3 com Postgres + MinIO + FFmpeg reais; video-processing.module.integration-spec.ts: 1, com o `Worker` registrado; demais suites do diretório e `videos.service.spec.ts` sem regressão)
+- **Observations:**
+  - A política de falha ficou no `VideoProcessingService` (recebe `{ isLast }`); o processor só calcula a tentativa, loga com campos estruturados e traduz `InvalidMediaError` para `UnrecoverableError` do BullMQ.
+  - Chaves de storage (`videoSourceKey`, `videoThumbnailKey`) e `THUMBNAIL_CONTENT_TYPE` centralizadas em `videos.constants.ts`, usadas pela API e pelo worker.
+  - Teste de compilação nomeado `video-processing.module.integration-spec.ts` (abre Postgres e Redis), mesma regra do SI-03.7.
 
 ### SI-03.14 — Worker de vídeo como serviço próprio no Compose
 - **Status:** pending

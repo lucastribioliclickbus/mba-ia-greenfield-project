@@ -28,10 +28,10 @@ import {
 import type { Video } from './entities/video.entity';
 import { VideoProcessingQueue } from './video-processing.queue';
 import { VideoStatus } from './video-status.enum';
+import { THUMBNAIL_CONTENT_TYPE, videoSourceKey } from './videos.constants';
 import { VideosRepository } from './videos.repository';
 
 const MAX_TITLE_LENGTH = 100;
-const THUMBNAIL_CONTENT_TYPE = 'image/jpeg';
 
 interface UploadingVideo extends Video {
   upload_id: string;
@@ -74,7 +74,7 @@ export class VideosService {
     }
     const channel = await this.channelsService.findByUserId(userId);
     const id = randomUUID();
-    const sourceKey = `videos/${id}/source`;
+    const sourceKey = videoSourceKey(id);
     const uploadId = await this.storage.createMultipartUpload(
       sourceKey,
       dto.mime_type,

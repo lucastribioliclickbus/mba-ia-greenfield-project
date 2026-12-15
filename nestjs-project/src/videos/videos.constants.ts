@@ -13,3 +13,13 @@ export const VIDEO_PROCESSING_JOB_OPTIONS: DefaultJobOptions = {
 export interface ProcessVideoJobData {
   videoId: string;
 }
+
+export const THUMBNAIL_CONTENT_TYPE = 'image/jpeg' as const;
+
+export function videoSourceKey(videoId: string): string {
+  return `videos/${videoId}/source`;
+}
+
+export function videoThumbnailKey(videoId: string): string {
+  return `videos/${videoId}/thumbnail.jpg`;
+}
