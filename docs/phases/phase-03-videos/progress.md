@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/16 completed
+**SIs:** 4/16 completed
 
 ### SI-03.1 — Infraestrutura Docker: Redis, MinIO, bucket e FFmpeg
 - **Status:** completed
@@ -24,9 +24,12 @@
   - Primeira execução falhou por erro do próprio teste (URL assinada para `GET` usada com `HEAD`); corrigido para `GET` com `Range: bytes=0-0`.
 
 ### SI-03.4 — Entidade Video, relação com Channel e migration CreateVideos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 8/8 passing (video.entity.integration-spec.ts: 6; migrations.integration-spec.ts: 2, agora com CreateVideos); suíte completa 166/166 e e2e 52/52 sem regressão
+- **Observations:**
+  - Migration `1797297520739-CreateVideos` gerada pelo CLI e revisada (enum `videos_status_enum`, unique em `slug`, índice em `channel_id`, FK para `channels`).
+  - O lado inverso `Channel.videos` (`@OneToMany`) obriga todo `DataSource` de teste que lista `Channel` a listar `Video`: as 10 specs com `ALL_ENTITIES` receberam `Video` (mudança mínima, sem refatorar os testes).
+  - Criado `src/test/video-test-data.ts` (canal + vídeo de teste) para os próximos SIs.
 
 ### SI-03.5 — Repositório de vídeos: slug único e transições de status condicionais
 - **Status:** pending
